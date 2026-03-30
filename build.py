@@ -985,7 +985,7 @@ $('btn-reset-cam').addEventListener('click', () => {
   controls.resetToFit(state.datasets.map(d => d.mesh));
 });
 
-// ── Download animation (WebM via MediaRecorder) ──────────────────────
+// ── Download animation (prefer MP4, fallback to WebM) ─────────────────
 $('btn-download-anim').addEventListener('click', downloadAnimation);
 
 function downloadAnimation() {
@@ -999,8 +999,19 @@ function downloadAnimation() {
 
   const canvas  = renderer.domElement;
   const fps     = Math.max(state.fps, 1);
-  const mimeType = ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm']
-    .find(t => MediaRecorder.isTypeSupported(t)) || 'video/webm';
+  const candidates = [
+    { mime: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', ext: 'mp4' },
+    { mime: 'video/mp4',                               ext: 'mp4' },
+    { mime: 'video/webm;codecs=vp9',                  ext: 'webm' },
+    { mime: 'video/webm;codecs=vp8',                  ext: 'webm' },
+    { mime: 'video/webm',                             ext: 'webm' },
+  ];
+  const picked = candidates.find(c => MediaRecorder.isTypeSupported(c.mime));
+  if (!picked) {
+    showToast('No supported video format found in this browser.'); return;
+  }
+  const mimeType = picked.mime;
+  const extension = picked.ext;
 
   let recorder;
   try {
@@ -1046,7 +1057,7 @@ function downloadAnimation() {
     const url  = URL.createObjectURL(blob);
     const a    = document.createElement('a');
     a.href     = url;
-    a.download = (WEPOV_DATA.title || 'animation') + '.webm';
+    a.download = (WEPOV_DATA.title || 'animation') + '.' + extension;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -1055,7 +1066,7 @@ function downloadAnimation() {
     btn.classList.remove('recording');
     btn.textContent = '🎬 Download';
     setStatus(prevStatus);
-    showToast('Animation saved as .webm');
+    showToast(`Animation saved as .${extension}`);
   };
 
   // Small delay so MediaRecorder initialises before the first frame
