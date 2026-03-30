@@ -405,7 +405,7 @@ canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;display:bloc
 .sec-lbl{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
   color:var(--text-dim);margin-bottom:8px}
 .p-playback{padding:10px 12px;border-top:1px solid var(--border);flex-shrink:0}
-.p-camera{padding:8px 12px;border-top:1px solid var(--border);flex-shrink:0}
+.p-camera{padding:8px 12px;border-top:1px solid var(--border);flex-shrink:0;display:flex;gap:5px}
 .p-status{padding:6px 12px;border-top:1px solid var(--border);flex-shrink:0;font-size:10px;
   color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(0,0,0,.2)}
 /* ── Buttons ── */
@@ -455,6 +455,9 @@ canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;display:bloc
 .sp-btn:hover{background:var(--btn-hover);color:var(--text)}
 .sp-btn.active{background:rgba(233,69,96,.18);border-color:rgba(233,69,96,.6);
   color:var(--accent);font-weight:600}
+.btn.recording{background:rgba(233,69,96,.22);border-color:var(--accent);
+  color:var(--accent);animation:blink-rec 1s step-start infinite}
+@keyframes blink-rec{50%{opacity:.5}}
 /* ── Loading overlay ── */
 #loading-overlay{position:fixed;top:0;left:0;width:100%;height:100%;z-index:500;
   background:rgba(13,17,23,.85);display:flex;flex-direction:column;align-items:center;
@@ -512,6 +515,9 @@ canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;display:bloc
   <div class="p-camera">
     <button class="btn" id="btn-reset-cam" style="font-size:11px">
       <span>⟳</span> Reset Camera
+    </button>
+    <button class="btn" id="btn-download-anim" style="font-size:11px">
+      🎬 Download
     </button>
   </div>
   <div class="p-status" id="status-bar">Loading…</div>
@@ -978,6 +984,83 @@ $('speed-opts').addEventListener('click', e => {
 $('btn-reset-cam').addEventListener('click', () => {
   controls.resetToFit(state.datasets.map(d => d.mesh));
 });
+
+// ── Download animation (WebM via MediaRecorder) ──────────────────────
+$('btn-download-anim').addEventListener('click', downloadAnimation);
+
+function downloadAnimation() {
+  if (state.numFrames <= 1) {
+    showToast('No animation to record — dataset has only 1 frame.'); return;
+  }
+  if (!window.MediaRecorder || !renderer.domElement.captureStream) {
+    showToast('Video recording not supported in this browser. Try Chrome or Firefox.');
+    return;
+  }
+
+  const canvas  = renderer.domElement;
+  const fps     = Math.max(state.fps, 1);
+  const mimeType = ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm']
+    .find(t => MediaRecorder.isTypeSupported(t)) || 'video/webm';
+
+  let recorder;
+  try {
+    recorder = new MediaRecorder(
+      canvas.captureStream(fps * 2),   // capture at 2× to ensure every geometry frame is caught
+      { mimeType, videoBitsPerSecond: 8_000_000 }
+    );
+  } catch(e) {
+    showToast('Could not start recorder: ' + e.message); return;
+  }
+
+  const chunks = [];
+  recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+
+  const btn = $('btn-download-anim');
+  btn.disabled = true;
+  btn.classList.add('recording');
+
+  const prevStatus = $('status-bar').textContent;
+  stopPlay();
+  goToFrame(0);
+  renderer.render(scene, camera);
+  recorder.start();
+
+  const frameMs = 1000 / fps;
+  let frame = 0;
+
+  function advance() {
+    goToFrame(frame);
+    renderer.render(scene, camera);
+    frame++;
+    if (frame < state.numFrames) {
+      btn.textContent = `⏺ ${frame} / ${state.numFrames}`;
+      setStatus(`Recording frame ${frame} / ${state.numFrames}…`);
+      setTimeout(advance, frameMs);
+    } else {
+      setTimeout(() => recorder.stop(), frameMs + 50);  // let last frame be captured
+    }
+  }
+
+  recorder.onstop = () => {
+    const blob = new Blob(chunks, { type: mimeType });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = (WEPOV_DATA.title || 'animation') + '.webm';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    btn.disabled = false;
+    btn.classList.remove('recording');
+    btn.textContent = '🎬 Download';
+    setStatus(prevStatus);
+    showToast('Animation saved as .webm');
+  };
+
+  // Small delay so MediaRecorder initialises before the first frame
+  setTimeout(advance, 80);
+}
 
 // ── Bootstrap ───────────────────────────────────────────────────────
 updateTransportUI();
