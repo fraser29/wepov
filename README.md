@@ -12,7 +12,7 @@ no internet connection, no installation required for viewers.
 # First time only — downloads Three.js (~650 KB) and caches it
 python3 build.py config.json output.html
 
-# Share output.html with users — they just double-click it
+# Share output.html with users — they just open in a browser
 ```
 
 ---
@@ -35,15 +35,15 @@ python3 build.py config.json output.html
 
 ## Config JSON format
 
-All `file` / `frames` / `pvd` paths are relative to `config.json`.
+Build a `config.json` file in the root directory where your data exists. All `file` / `frames` paths are relative to `config.json`.
 
 ```json
 {
-  "title": "Patient 001 — Cardiac Study",
+  "title": "Patient 001 — Cardiac",
   "datasets": [
     {
       "name"       : "Myocardium (4D)",
-      "pvd"        : "myo/myo.pvd",
+      "file"        : "myo/myo.pvd",
       "color"      : "#E85D04",
       "opacity"    : 0.85
     },
@@ -68,7 +68,7 @@ All `file` / `frames` / `pvd` paths are relative to `config.json`.
 
 | Key | Meaning |
 |-----|---------|
-| `"pvd": "path.pvd"` | Read timestep list from PVD XML → frames are STL or VTP |
+| `"file": "path.pvd"` | Read timestep list from PVD XML → frames are STL or VTP |
 | `"frames": [...]` | Explicit list of STL files, one per timestep |
 | `"file": "path.stl"` | Single static mesh (no playback) |
 
@@ -168,6 +168,4 @@ Reduce resolution of meshes to keep file size manageable.
 |------|---------|
 | `build.py` | Build script — run on Linux, produces standalone HTML |
 | `example_config.json` | Template config JSON |
-| `viewer.html` | Development viewer (requires HTTP server — for development only) |
-| `serve.sh` | Launch HTTP server for development viewer |
 | `.wepov_cache/` | Downloaded Three.js cache (auto-created) |
