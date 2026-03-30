@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+
+# Build cache
+three.min.js.cache
+
+# Generated HTML output files
+*.html
+!example_output.html
+
+# Data files (potentially large / patient data)
+*.stl
+*.vtp
+*.pvd
+
+# Configs with real data paths (keep only the example)
+*.json
+!example_config.json
+
+# OS
+.DS_Store
+Thumbs.db

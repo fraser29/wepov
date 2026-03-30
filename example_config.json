@@ -1,0 +1,30 @@
+{
+  "_comment": "WEPOV example configuration — all file paths are relative to the data directory you select",
+
+  "datasets": [
+    {
+      "name"    : "Myocardium (4D)",
+      "file"    : "myo/myo.pvd",
+      "color"   : "#E85D04",
+      "opacity" : 0.85
+    },
+    {
+      "name"    : "Blood Pool (4D)",
+      "file"    : "blood/blood.pvd",
+      "color"   : "#D62828",
+      "opacity" : 0.45
+    },
+    {
+      "name"    : "Static Reference Mesh",
+      "file"    : "reference.vtp",
+      "color"   : "#AAAACC",
+      "opacity" : 0.22
+    },
+    {
+      "name"    : "Imported STL",
+      "file"    : "scan.stl",
+      "color"   : [0.6, 0.75, 0.9],
+      "opacity" : 1.0
+    }
+  ]
+}
