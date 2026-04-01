@@ -468,6 +468,18 @@ canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;display:bloc
 @keyframes spin{to{transform:rotate(360deg)}}
 #loading-msg{font-size:13px;color:var(--text);max-width:300px;text-align:center}
 #loading-prog{font-size:11px;color:var(--muted)}
+/* ── Legacy host / IE-mode warning ── */
+#legacy-overlay{position:fixed;top:0;left:0;width:100%;height:100%;z-index:900;
+  background:rgba(13,17,23,.92);display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:14px;padding:24px;backdrop-filter:blur(6px)}
+#legacy-overlay.hidden{display:none}
+#legacy-box{max-width:720px;width:min(720px,100%);border:1px solid var(--border);border-radius:12px;
+  background:rgba(22,27,34,.92);box-shadow:0 8px 40px rgba(0,0,0,.6);padding:16px 18px}
+#legacy-box h2{font-size:14px;margin-bottom:6px;color:#ffd0d8}
+#legacy-box p{font-size:12px;color:var(--text);line-height:1.5;margin-bottom:10px}
+#legacy-box ul{margin-left:18px;margin-bottom:10px;color:var(--text);line-height:1.5;font-size:12px}
+#legacy-box code{background:rgba(0,0,0,.25);padding:1px 6px;border-radius:6px;border:1px solid var(--border)}
+#legacy-note{font-size:11px;color:var(--muted)}
 /* ── Toast ── */
 #toast{position:fixed;bottom:20px;right:20px;background:#6e2332;border:1px solid var(--accent);
   color:#ffd0d8;padding:10px 16px;border-radius:var(--radius);font-size:12px;max-width:340px;
@@ -530,6 +542,22 @@ canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;display:bloc
   <div id="loading-prog"></div>
 </div>
 
+<!-- ══ Legacy host / IE-mode warning overlay ══ -->
+<div id="legacy-overlay" class="hidden">
+  <div id="legacy-box">
+    <h2>This file opened in a legacy/Explorer mode</h2>
+    <p>
+      Your environment appears to have opened this HTML in an Internet-Explorer/Explorer hosted mode.
+      In that mode, modern features used by this viewer can fail (missing styling, controls, playback, download, etc.).
+    </p>
+    <p>Fix:</p>
+    <ul>
+      <li>Open Microsoft Edge first, then press <code>Ctrl+O</code> and select this file, or drag-and-drop the file into an Edge tab.</li>
+    </ul>
+    <div id="legacy-note">Detected mode: legacy document mode.</div>
+  </div>
+</div>
+
 <!-- ══ Error toast ══ -->
 <div id="toast"></div>
 
@@ -546,6 +574,19 @@ const WEPOV_DATA = __WEPOV_DATA__;
 <!-- ══ Application ══ -->
 <script>
 'use strict';
+
+// ── Detect legacy/IE-hosted mode (Edge IE-mode / Explorer icon) ──────
+// In this mode, the app will half-load (unstyled / broken). Show a clear message instead.
+(function() {
+  const ua = navigator.userAgent || '';
+  const isIEEngine = !!document.documentMode || /MSIE|Trident\//.test(ua);
+  if (!isIEEngine) return;
+  const el = document.getElementById('legacy-overlay');
+  if (el) el.classList.remove('hidden');
+  const note = document.getElementById('legacy-note');
+  if (note) note.textContent = 'Detected mode: IE/Trident document mode (policy/association).';
+  throw new Error('Legacy/IE mode detected; viewer disabled.');
+})();
 
 // ── Three.js scene setup ────────────────────────────────────────────
 const renderer = new THREE.WebGLRenderer({ antialias: true });

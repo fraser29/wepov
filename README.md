@@ -169,3 +169,8 @@ Reduce resolution of meshes to keep file size manageable.
 | `build.py` | Build script — run on Linux, produces standalone HTML |
 | `example_config.json` | Template config JSON |
 | `.wepov_cache/` | Downloaded Three.js cache (auto-created) |
+
+
+## Notes
+
+Have a function to "recognise" if htmp opens in Edge "legacy" mode (explorer) and give message to user on steps to fix it.
